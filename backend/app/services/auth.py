@@ -81,7 +81,7 @@ async def refresh_tokens(token: str, db: AsyncSession) -> TokenResponse:
             detail="Token topilmadi yoki bekor qilingan",
         )
 
-    # Eski tokenni o'chirish (rotation)
+    # Eski tokenni o'chirish
     await db.delete(db_token)
 
     user_id = payload["sub"]

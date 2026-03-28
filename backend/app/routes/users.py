@@ -12,7 +12,8 @@ router = APIRouter(prefix="/users", tags=["Users"])
 
 @router.get("/me", response_model=UserMe)
 async def get_me(current_user: User = Depends(get_current_user)):
-    """O'z profili."""
+
+# O'z profili
     return current_user
 
 
@@ -22,7 +23,8 @@ async def update_profile(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Profil yangilash."""
+
+# Profil yangilash
     return await users_service.update_profile(current_user, data, db)
 
 
@@ -32,7 +34,8 @@ async def update_avatar(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Profil rasmini o'zgartirish."""
+
+# Profil rasmini o'zgartirish
     return await users_service.update_avatar(current_user, file, db)
 
 
@@ -41,13 +44,15 @@ async def get_notifications(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """O'qilmagan bildirishnomalar."""
+
+# O'qilmagan bildirishnomalar
     return await users_service.get_notifications(current_user, db)
 
 
 @router.get("/{username}", response_model=dict)
 async def get_profile(username: str, db: AsyncSession = Depends(get_db)):
-    """Foydalanuvchi profili (hamma ko'ra oladi)."""
+
+# Foydalanuvchi profili (hamma ko'ra oladi)
     return await users_service.get_profile(username, db)
 
 
@@ -57,7 +62,8 @@ async def follow(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Follow qilish."""
+
+# Follow qilish
     return await users_service.follow_user(user_id, current_user, db)
 
 
@@ -67,7 +73,8 @@ async def unfollow(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Unfollow qilish."""
+
+# Unfollow qilish
     return await users_service.unfollow_user(user_id, current_user, db)
 
 
@@ -78,7 +85,8 @@ async def get_followers(
     limit: int = Query(20, ge=1, le=50),
     db: AsyncSession = Depends(get_db),
 ):
-    """Followerlar ro'yxati."""
+
+# Followerlar ro'yxati
     return await users_service.get_followers(user_id, db, page, limit)
 
 
@@ -89,5 +97,6 @@ async def get_following(
     limit: int = Query(20, ge=1, le=50),
     db: AsyncSession = Depends(get_db),
 ):
-    """Following ro'yxati."""
+
+# Following ro'yxati
     return await users_service.get_following(user_id, db, page, limit)

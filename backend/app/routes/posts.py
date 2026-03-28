@@ -19,7 +19,8 @@ async def upload_post(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Media kontent yuklash."""
+
+# Media kontent yuklash
     tags = [t.strip() for t in hashtags.split(",")] if hashtags else None
     data = PostCreate(caption=caption, hashtags=tags)
     return await posts_service.upload_post(file, data, current_user, db)
@@ -32,7 +33,8 @@ async def get_feed(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Home feed — following + o'z postlar."""
+
+# Home feed — following + o'z postlar
     return await posts_service.get_feed(current_user, db, page, limit)
 
 
@@ -42,7 +44,8 @@ async def get_trending(
     limit: int = Query(20, ge=1, le=50),
     db: AsyncSession = Depends(get_db),
 ):
-    """Trending kontentlar — hamma ko'ra oladi."""
+
+# Trending kontentlar — hamma ko'ra oladi
     return await posts_service.get_trending(db, page, limit)
 
 
@@ -52,7 +55,8 @@ async def get_post(
     db: AsyncSession = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_user),
 ):
-    """Bitta post."""
+
+# Bitta post
     return await posts_service.get_post(post_id, current_user, db)
 
 
@@ -62,7 +66,8 @@ async def delete_post(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Postni o'chirish (egasi yoki admin)."""
+
+# Postni o'chirish (egasi yoki admin)
     await posts_service.delete_post(post_id, current_user, db)
     return {"message": "Post o'chirildi"}
 
@@ -73,7 +78,8 @@ async def toggle_like(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Like bosish / bekor qilish."""
+
+# Like bosish / bekor qilish
     return await posts_service.toggle_like(post_id, current_user, db)
 
 
@@ -84,7 +90,8 @@ async def add_comment(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Izoh qo'shish."""
+
+# Izoh qo'shish
     return await posts_service.add_comment(post_id, data, current_user, db)
 
 
@@ -94,5 +101,6 @@ async def toggle_save(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Postni saqlash / bekor qilish."""
+
+# Postni saqlash / bekor qilish
     return await posts_service.toggle_save(post_id, current_user, db)
