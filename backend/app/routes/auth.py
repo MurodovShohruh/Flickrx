@@ -11,22 +11,19 @@ router = APIRouter(prefix="/auth", tags=["Auth"])
 
 @router.post("/register", response_model=TokenResponse, status_code=201)
 async def register(data: RegisterRequest, db: AsyncSession = Depends(get_db)):
-
-# Yangi foydalanuvchi ro'yxatdan o'tkazish
+    """Yangi foydalanuvchi ro'yxatdan o'tkazish."""
     return await auth_service.register_user(data, db)
 
 
 @router.post("/login", response_model=TokenResponse)
 async def login(data: LoginRequest, db: AsyncSession = Depends(get_db)):
-
-# Email va parol bilan kirish
+    """Email va parol bilan kirish."""
     return await auth_service.login_user(data, db)
 
 
 @router.post("/refresh", response_model=TokenResponse)
 async def refresh(data: RefreshRequest, db: AsyncSession = Depends(get_db)):
-
-# Access token yangilash
+    """Access token yangilash."""
     return await auth_service.refresh_tokens(data.refresh_token, db)
 
 
@@ -36,7 +33,6 @@ async def logout(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-
-# Tizimdan chiqish (refresh token bekor qilish)
+    """Tizimdan chiqish (refresh token bekor qilish)."""
     await auth_service.logout_user(data.refresh_token, db)
     return {"message": "Muvaffaqiyatli chiqildi"}

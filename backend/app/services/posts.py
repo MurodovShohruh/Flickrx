@@ -1,11 +1,16 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc, func, update
 from sqlalchemy.orm import selectinload
-from fastapi import HTTPException, status, UploadFile
+from fastapi import HTTPException, UploadFile
 from app.models import Post, Like, Comment, SavedPost, Notification, User, NotificationType, MediaType, PostStatus
 from app.schemas import PostCreate, PostResponse, FeedResponse, CommentCreate
 from app.utils.storage import save_file, validate_video, validate_image
 import uuid
+import subprocess
+import logging
+from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 
 async def upload_post(
@@ -14,8 +19,7 @@ async def upload_post(
     current_user: User,
     db: AsyncSession,
 ) -> PostResponse:
-    # Media turi aniqlash
-    is_video = file.content_type.startswith("video/")
+    is_video = file.type.startswith("video/") if hasattr(file, 'type') else file.content_type.startswith("video/")
     if is_video:
         validate_video(file)
         media_type = MediaType.video
@@ -27,13 +31,38 @@ async def upload_post(
 
     media_url = await save_file(file, subfolder)
 
+    # Video uchun FFmpeg thumbnail
+    thumbnail_url = None
+    if media_type == MediaType.video:
+        try:
+            from app.config import settings
+            video_path = Path(settings.MEDIA_DIR) / media_url.lstrip('/media/')
+            thumb_name = f"{uuid.uuid4().hex}.jpg"
+            thumb_dir = Path(settings.MEDIA_DIR) / "thumbnails"
+            thumb_dir.mkdir(parents=True, exist_ok=True)
+            thumb_path = thumb_dir / thumb_name
+
+            subprocess.run([
+                "ffmpeg", "-i", str(video_path),
+                "-ss", "00:00:01",
+                "-vframes", "1",
+                "-q:v", "2",
+                str(thumb_path),
+                "-y", "-loglevel", "error"
+            ], check=True, timeout=30)
+
+            thumbnail_url = f"/media/thumbnails/{thumb_name}"
+        except Exception as e:
+            logger.warning(f"Thumbnail yaratishda xato: {e}")
+
     post = Post(
         user_id=current_user.id,
         media_type=media_type,
         media_url=media_url,
+        thumbnail_url=thumbnail_url,
         caption=data.caption,
         hashtags=data.hashtags,
-        status=PostStatus.published,  # Video uchun: processing → Celery task
+        status=PostStatus.published,
     )
     db.add(post)
     await db.flush()
@@ -51,7 +80,6 @@ async def get_feed(
     from app.models import Follow
     offset = (page - 1) * limit
 
-    # Foydalanuvchi follow qilganlar + o'zining postlari
     following_subq = (
         select(Follow.following_id)
         .where(Follow.follower_id == current_user.id)
@@ -72,7 +100,6 @@ async def get_feed(
     result = await db.execute(query)
     posts = result.scalars().all()
 
-    # Liked/saved holatlari
     liked_ids = await _get_liked_ids(current_user.id, [p.id for p in posts], db)
     saved_ids = await _get_saved_ids(current_user.id, [p.id for p in posts], db)
 
@@ -101,13 +128,17 @@ async def get_trending(db: AsyncSession, page: int = 1, limit: int = 20) -> Feed
     )
     result = await db.execute(query)
     posts = result.scalars().all()
-    total_q = await db.execute(select(func.count(Post.id)).where(Post.status == PostStatus.published))
+
+    total_q = await db.execute(
+        select(func.count(Post.id)).where(Post.status == PostStatus.published)
+    )
+    total = total_q.scalar()
 
     return FeedResponse(
         posts=[_to_response(p, False, False) for p in posts],
-        total=total_q.scalar(),
+        total=total,
         page=page,
-        has_next=(offset + limit) < total_q.scalar(),
+        has_next=(offset + limit) < total,
     )
 
 
@@ -121,7 +152,6 @@ async def get_post(post_id: uuid.UUID, current_user: User | None, db: AsyncSessi
     if not post:
         raise HTTPException(status_code=404, detail="Post topilmadi")
 
-    # Ko'rishlar soni oshirish
     await db.execute(update(Post).where(Post.id == post_id).values(views_count=Post.views_count + 1))
 
     liked = saved = False
@@ -162,8 +192,6 @@ async def toggle_like(post_id: uuid.UUID, current_user: User, db: AsyncSession) 
     else:
         db.add(Like(user_id=current_user.id, post_id=post_id))
         await db.execute(update(Post).where(Post.id == post_id).values(likes_count=Post.likes_count + 1))
-
-        # Bildirishnoma (o'ziga emas)
         if post.user_id != current_user.id:
             db.add(Notification(
                 user_id=post.user_id,
@@ -213,8 +241,6 @@ async def toggle_save(post_id: uuid.UUID, current_user: User, db: AsyncSession) 
         db.add(SavedPost(user_id=current_user.id, post_id=post_id))
         return {"saved": True}
 
-
-# ---------- Helpers ----------
 
 async def _get_liked_ids(user_id, post_ids, db) -> set:
     if not post_ids:

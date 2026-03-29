@@ -15,8 +15,7 @@ async def get_stats(
     db: AsyncSession = Depends(get_db),
     _: User = Depends(get_current_admin),
 ):
-
-# Umumiy statistika
+    """Umumiy statistika."""
     users_count = await db.execute(select(func.count(User.id)))
     posts_count = await db.execute(select(func.count(Post.id)))
     published = await db.execute(
@@ -40,8 +39,7 @@ async def list_users(
     db: AsyncSession = Depends(get_db),
     _: User = Depends(get_current_admin),
 ):
-
-# Barcha foydalanuvchilar ro'yxati
+    """Barcha foydalanuvchilar ro'yxati."""
     offset = (page - 1) * limit
     result = await db.execute(
         select(User).order_by(desc(User.created_at)).offset(offset).limit(limit)
@@ -55,8 +53,7 @@ async def block_user(
     db: AsyncSession = Depends(get_db),
     _: User = Depends(get_current_admin),
 ):
-
-# Foydalanuvchini bloklash
+    """Foydalanuvchini bloklash."""
     await db.execute(
         update(User).where(User.id == user_id).values(is_active=False)
     )
@@ -69,8 +66,7 @@ async def unblock_user(
     db: AsyncSession = Depends(get_db),
     _: User = Depends(get_current_admin),
 ):
-
-# Blokni ochish
+    """Blokni ochish."""
     await db.execute(
         update(User).where(User.id == user_id).values(is_active=True)
     )
@@ -85,8 +81,7 @@ async def list_all_posts(
     db: AsyncSession = Depends(get_db),
     _: User = Depends(get_current_admin),
 ):
-
-# Barcha postlar (moderatsiya uchun)
+    """Barcha postlar (moderatsiya uchun)."""
     offset = (page - 1) * limit
     query = select(Post).order_by(desc(Post.created_at)).offset(offset).limit(limit)
     if status:
@@ -114,8 +109,7 @@ async def remove_post(
     db: AsyncSession = Depends(get_db),
     _: User = Depends(get_current_admin),
 ):
-
-# Postni moderatsiya orqali o'chirish
+    """Postni moderatsiya orqali o'chirish."""
     await db.execute(
         update(Post).where(Post.id == post_id).values(status=PostStatus.removed)
     )
@@ -128,8 +122,7 @@ async def restore_post(
     db: AsyncSession = Depends(get_db),
     _: User = Depends(get_current_admin),
 ):
-
-# O'chirilgan postni tiklash
+    """O'chirilgan postni tiklash."""
     await db.execute(
         update(Post).where(Post.id == post_id).values(status=PostStatus.published)
     )
